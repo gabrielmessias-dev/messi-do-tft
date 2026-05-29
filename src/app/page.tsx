@@ -1,5 +1,8 @@
+// src/app/page.tsx
 "use client";
 
+import { ChampionCard } from "@/components/tft/ChampionCard";
+import { TraitBadge } from "@/components/tft/TraitBadge";
 import axios from "axios";
 import { useState } from "react";
 
@@ -8,31 +11,9 @@ export default function Home() {
   const [tagLine, setTagLine] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-
   const [player, setPlayer] = useState<any>(null);
   const [matchesDetails, setMatchesDetails] = useState<any[]>([]);
   const [expandedMatch, setExpandedMatch] = useState<string | null>(null);
-
-  // =========================
-  // 🧠 HELPERS CORRIGIDOS
-  // =========================
-
-  const getChampionIcon = (characterId: string) => {
-    const normalized = characterId.toLowerCase();
-    return `https://raw.communitydragon.org/latest/game/assets/characters/${normalized}/${normalized}.png`;
-  };
-
-  const getTraitIcon = (traitName: string) => {
-    const normalized = traitName.toLowerCase().replace(/^tft\d+_/, "");
-
-    return `https://raw.communitydragon.org/latest/game/assets/traits/${normalized}.png`;
-  };
-
-  const getItemIcon = (itemId: number) => {
-    return `https://raw.communitydragon.org/latest/game/assets/items/${itemId}.png`;
-  };
-
-  // =========================
 
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -59,9 +40,7 @@ export default function Home() {
       );
 
       const matchResponses = await Promise.all(matchPromises);
-      const details = matchResponses.map((res) => res.data);
-
-      setMatchesDetails(details);
+      setMatchesDetails(matchResponses.map((res) => res.data));
     } catch (err: any) {
       console.error(err);
       setError(
@@ -73,16 +52,13 @@ export default function Home() {
   };
 
   const toggleMatch = (matchId: string) => {
-    if (expandedMatch === matchId) {
-      setExpandedMatch(null);
-    } else {
-      setExpandedMatch(matchId);
-    }
+    setExpandedMatch((prev) => (prev === matchId ? null : matchId));
   };
 
   return (
     <main className="min-h-screen bg-slate-900 text-slate-100 p-8 font-sans">
       <div className="max-w-3xl mx-auto space-y-8">
+        {/* Header */}
         <div className="text-center space-y-2">
           <h1 className="text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-emerald-400">
             TFT Analytics MVP
@@ -92,6 +68,7 @@ export default function Home() {
           </p>
         </div>
 
+        {/* Formulário de busca */}
         <form
           onSubmit={handleSearch}
           className="bg-slate-800 p-6 rounded-xl shadow-lg flex gap-4"
@@ -121,14 +98,17 @@ export default function Home() {
           </button>
         </form>
 
+        {/* Erro */}
         {error && (
           <div className="bg-red-500/20 border border-red-500 text-red-200 p-4 rounded-lg text-center">
             {error}
           </div>
         )}
 
+        {/* Resultados */}
         {player && !loading && (
           <div className="space-y-6">
+            {/* Cabeçalho do jogador */}
             <div className="bg-slate-800 p-4 rounded-lg border border-slate-700">
               <h2 className="text-xl font-semibold">
                 {player.gameName}{" "}
@@ -138,6 +118,7 @@ export default function Home() {
               </h2>
             </div>
 
+            {/* Lista de partidas */}
             <div className="space-y-4">
               <h3 className="text-lg font-medium text-slate-300">
                 Últimas 5 Partidas
@@ -151,6 +132,7 @@ export default function Home() {
                     borderColor: match.placement <= 4 ? "#10b981" : "#ef4444",
                   }}
                 >
+                  {/* Linha clicável do resumo */}
                   <button
                     onClick={() => toggleMatch(match.matchId)}
                     className="w-full p-4 flex items-center justify-between hover:bg-slate-700/50 transition-colors text-left"
@@ -175,99 +157,34 @@ export default function Home() {
                     </div>
                   </button>
 
+                  {/* Detalhes expandidos */}
                   {expandedMatch === match.matchId && (
-                    <div className="p-4 bg-slate-900/50 border-t border-slate-700 space-y-4">
-                      {/* TRAITS */}
+                    <div className="p-4 bg-slate-900/40 border-t border-slate-700 space-y-4">
+                      {/* Sinergias — usando o componente TraitBadge */}
                       <div>
-                        <h4 className="text-sm font-semibold text-slate-400 mb-2">
-                          Sinergias Ativas:
+                        <h4 className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
+                          Sinergias Ativas
                         </h4>
                         <div className="flex flex-wrap gap-2">
-                          {match.traits.map((trait: any, i: number) => {
-                            const cleanTraitName = trait.name.replace(
-                              /^TFT\d+_/,
-                              "",
-                            );
-
-                            return (
-                              <div
-                                key={i}
-                                className="bg-slate-800 px-2 py-1 rounded border border-slate-600 flex items-center gap-2"
-                              >
-                                <img
-                                  src={getTraitIcon(trait.name)}
-                                  className="w-5 h-5"
-                                  loading="lazy"
-                                  onError={(e) =>
-                                    (e.currentTarget.style.display = "none")
-                                  }
-                                />
-                                <span className="text-xs text-slate-300">
-                                  {cleanTraitName}
-                                </span>
-                                <span className="text-[10px] bg-slate-700 px-1 rounded text-blue-300">
-                                  {trait.num_units}
-                                </span>
-                              </div>
-                            );
-                          })}
+                          {match.traits.map((trait: any, i: number) => (
+                            <TraitBadge
+                              key={i}
+                              name={trait.name}
+                              numUnits={trait.num_units}
+                            />
+                          ))}
                         </div>
                       </div>
 
-                      {/* CHAMPIONS */}
+                      {/* Composição — usando o componente ChampionCard */}
                       <div>
-                        <h4 className="text-sm font-semibold text-slate-400 mb-2">
-                          Campeões e Itens:
+                        <h4 className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
+                          Composição Final
                         </h4>
-                        <div className="flex flex-wrap gap-4">
-                          {match.units.map((unit: any, i: number) => {
-                            const cleanName = unit.character_id.replace(
-                              /^TFT\d+_/,
-                              "",
-                            );
-                            const items = unit.items || [];
-
-                            return (
-                              <div
-                                key={i}
-                                className="bg-slate-700 px-3 py-2 rounded flex flex-col items-center min-w-[80px]"
-                              >
-                                <img
-                                  src={getChampionIcon(unit.character_id)}
-                                  className="w-14 h-14 rounded mb-1"
-                                  loading="lazy"
-                                  onError={(e) =>
-                                    (e.currentTarget.style.display = "none")
-                                  }
-                                />
-
-                                <span className="text-amber-400 text-xs">
-                                  {"★".repeat(unit.tier)}
-                                </span>
-
-                                <span className="text-sm text-center truncate w-full">
-                                  {cleanName}
-                                </span>
-
-                                {items.length > 0 && (
-                                  <div className="flex gap-1 mt-1">
-                                    {items.map((itemId: number, j: number) => (
-                                      <img
-                                        key={j}
-                                        src={getItemIcon(itemId)}
-                                        className="w-5 h-5"
-                                        loading="lazy"
-                                        onError={(e) =>
-                                          (e.currentTarget.style.display =
-                                            "none")
-                                        }
-                                      />
-                                    ))}
-                                  </div>
-                                )}
-                              </div>
-                            );
-                          })}
+                        <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-3">
+                          {match.units.map((unit: any, i: number) => (
+                            <ChampionCard key={i} unit={unit} />
+                          ))}
                         </div>
                       </div>
                     </div>
